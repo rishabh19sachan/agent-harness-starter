@@ -52,9 +52,23 @@ class OpenAICompatLLM:
         self.timeout = timeout
         self.name = f"openai-compat:{self.model}"
 
+        # Ask the server for JSON output (Ollama/vLLM/OpenAI support it). Auto-disabled if rejected.
+        self.json_mode = os.getenv("LLM_JSON_MODE", "1") == "1"
+
     def complete(self, messages):
-        body = json.dumps({"model": self.model, "messages": messages,
-                           "temperature": 0.1}).encode()
+        try:
+            return self._complete(messages)
+        except RuntimeError as e:
+            if self.json_mode and "HTTP 400" in str(e):
+                self.json_mode = False  # endpoint doesn't support response_format
+                return self._complete(messages)
+            raise
+
+    def _complete(self, messages):
+        payload = {"model": self.model, "messages": messages, "temperature": 0.1}
+        if self.json_mode:
+            payload["response_format"] = {"type": "json_object"}
+        body = json.dumps(payload).encode()
         req = urllib.request.Request(
             f"{self.base_url}/chat/completions", data=body,
             headers={"Content-Type": "application/json",

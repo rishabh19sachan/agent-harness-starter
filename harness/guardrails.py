@@ -15,6 +15,8 @@ class Guardrails:
         self.allowed = set(allowed_tools)
         self.approval = approval  # prompt | deny | allow
         self.audit_path = Path(workspace) / ".harness" / "audit.jsonl"
+        self.audit_path.parent.mkdir(parents=True, exist_ok=True)
+        self.audit_path.touch()
 
     def audit(self, event: str, **kw):
         with open(self.audit_path, "a") as f:

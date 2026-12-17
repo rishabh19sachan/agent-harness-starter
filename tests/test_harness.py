@@ -10,6 +10,7 @@ sys.path.insert(0, str(ROOT))
 from harness import Budget, Harness  # noqa: E402
 from harness.guardrails import Guardrails  # noqa: E402
 from harness.llm import MockLLM  # noqa: E402
+from harness.loop import parse_action  # noqa: E402
 
 TASK = json.loads((ROOT / "tasks" / "hello_task.json").read_text())
 
@@ -41,6 +42,23 @@ class HarnessTests(unittest.TestCase):
         h = Harness(MockLLM(), TASK, ws, ROOT / "skills", sandbox_mode="local")
         with self.assertRaises(PermissionError):
             h.tools.call("write_file", {"path": "../evil.txt", "content": "x"})
+
+    def test_parse_repairs_stray_bracket(self):
+        # Real Nemotron output seen on PGX: extra ']' before the final '}'
+        raw = ('{"thought": "x", "action": "write_file", '
+               '"args": {"path": "hello.py", "content": "print(\\"a]}\\")"}]}')
+        act, repaired = parse_action(raw)
+        self.assertTrue(repaired)
+        self.assertEqual(act["args"]["content"], 'print("a]}")')
+
+    def test_parse_strips_code_fence(self):
+        act, repaired = parse_action('```json\n{"action": "finish", "summary": "ok"}\n```')
+        self.assertEqual(act["action"], "finish")
+        self.assertFalse(repaired)
+
+    def test_parse_rejects_garbage(self):
+        with self.assertRaises(ValueError):
+            parse_action("I think I am done!")
 
     def test_injection_flagged(self):
         g = Guardrails(Path(tempfile.mkdtemp()), [])
