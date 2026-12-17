@@ -21,6 +21,26 @@ against any OpenAI-compatible endpoint (Ollama, vLLM, NVIDIA NIM, LiteLLM, OpenA
 | 07 | Safety & security | `harness/guardrails.py` | Tool allowlist, workspace path jail, human approval for risky cmds, injection screening, audit log |
 | 08 | Observability & cost | `harness/observability.py` | Per-step trace: tokens, latency, errors, cost |
 
+## Prerequisites
+
+| Need | For | Check |
+|------|-----|-------|
+| Python 3.10+ (no pip packages) | everything | `python3 --version` |
+| git | cloning | `git --version` |
+| Docker + `python:3.12-slim` image, user in `docker` group | real sandbox (`--sandbox docker`) | `docker info && docker pull python:3.12-slim` |
+| An OpenAI-compatible LLM endpoint: **Ollama** (used for testing), vLLM, NVIDIA NIM, LiteLLM or OpenAI | real model (`--llm openai`) | `curl -s http://localhost:11434/v1/models` |
+| A pulled model, e.g. `ollama pull nemotron-3.5-lightning:30b` | real model | listed by the curl above |
+
+Without Docker or a model, the offline demo still runs: `python3 main.py --sandbox local`.
+
+Settings for the real model (environment variables):
+
+| Variable | Default | Example |
+|----------|---------|---------|
+| `LLM_BASE_URL` | `http://localhost:11434/v1` | `http://localhost:4000/v1` (LiteLLM) |
+| `LLM_MODEL` | `llama3.1` | `nemotron-3.5-lightning:30b` |
+| `LLM_API_KEY` | `none` | your gateway key |
+
 ## Quick start
 
 ```bash
