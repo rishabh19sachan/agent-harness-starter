@@ -47,32 +47,46 @@ Settings for the real model:
 ```bash
 git clone https://github.com/rishabh19sachan/agent-harness-starter.git
 cd agent-harness-starter
+```
 
-# offline demo with a mock model
+### 1. Offline demo (no GPU, no Docker)
+
+```bash
 python3 main.py --sandbox local
+```
 
-# everything: unit tests, docker sandbox, isolation check, real model
-./scripts/verify.sh
+The mock model makes a mistake on purpose. It writes `hello harnes`, says it's done, and the eval
+catches it. The `rm -rf` at step 3 is blocked by the approval gate. Expected output:
 
-# real model, ask me before risky commands
+![offline demo](docs/images/mock-demo.png)
+
+### 2. Real model with the Docker sandbox
+
+```bash
+docker pull python:3.12-slim
+curl -s http://localhost:11434/v1/models        # pick a model id
 export LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=nemotron-3.5-lightning:30b LLM_API_KEY=none
-python3 main.py --llm openai --sandbox docker --approval prompt
-
-# continue a run that was killed
-python3 main.py --llm openai --sandbox docker --resume
+rm -rf workspace
+python3 main.py --task tasks/hello_task.json --llm openai --sandbox docker
 ```
 
-The mock model is written to make a mistake on purpose. It writes `hello harnes`, says it's done,
-and the eval catches it:
+Expected output:
 
+![real model run](docs/images/real-model-run.png)
+
+Add `--approval prompt` to be asked before risky commands. If a run is killed, continue it with
+`--resume`.
+
+### 3. Verify everything in one go
+
+```bash
+./scripts/verify.sh
 ```
-  step  3 | run         |     0ms | tokens=1116      <- rm -rf blocked
-  -> agent claimed done, eval FAILED: output missing 'hello harness'. Got: hello harnes
-  step  4 | finish      |   285ms | tokens=1605
-  step  5 | write_file  |     0ms | tokens=2158      <- fixed from the eval feedback
-  step  6 | finish      |   278ms | tokens=2740
-status=succeeded
-```
+
+Runs the unit tests, the Docker sandbox, an isolation check (no network, read-only root) and the
+real model. It picks the first model from `LLM_BASE_URL` if `LLM_MODEL` isn't set. Expected output:
+
+![verify](docs/images/verify.png)
 
 Each run writes `workspace/.harness/`: `state.json`, `traces.jsonl`, `audit.jsonl`, `PROGRESS.md`.
 
@@ -83,8 +97,13 @@ Each run writes `workspace/.harness/`: `state.json`, `traces.jsonl`, `audit.json
 - Ollama with `nemotron-3.5-lightning:30b`
 
 One thing I hit while testing: with the same model, task and code, one run passed and the next
-failed three times in a row. Nemotron had closed its JSON with `}]}`. The fix went into the harness
-(`parse_action` in `loop.py` now repairs stray brackets and logs `output_repaired`), not the model.
+failed three times in a row. Nemotron had closed its JSON with `}]}`:
+
+![bad json run](docs/images/bad-json-run.png)
+
+The harness stopped the run after 3 errors, which is what it should do. The fix went into the
+harness, not the model: `parse_action` in `loop.py` now repairs stray brackets and logs
+`output_repaired` to the audit log, and the endpoint is asked for JSON mode.
 
 ## Your own task
 
