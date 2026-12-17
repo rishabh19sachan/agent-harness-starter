@@ -34,8 +34,12 @@ python3 -m unittest discover -s tests -v
 
 # 3. Real model (Ollama example) with docker sandbox + human approval
 docker pull python:3.12-slim
-export LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=llama3.1 LLM_API_KEY=none
+curl -s http://localhost:11434/v1/models          # pick a model id from here
+export LLM_BASE_URL=http://localhost:11434/v1 LLM_MODEL=<model-id> LLM_API_KEY=none
 python3 main.py --llm openai --sandbox docker --approval prompt
+
+# All of the above in one go (auto-detects the model)
+./scripts/verify.sh
 
 # 4. Kill it mid-run, then continue
 python3 main.py --llm openai --resume
@@ -55,6 +59,16 @@ status=succeeded
 ```
 
 Run artifacts land in `workspace/.harness/`: `state.json`, `traces.jsonl`, `audit.jsonl`, `PROGRESS.md`.
+
+## Tested on
+
+| Item | Result |
+|------|--------|
+| Hardware | NVIDIA GB10 (aarch64), Lenovo ThinkStation PGX |
+| Runtime | Python 3.12.3, Docker, `python:3.12-slim` |
+| Unit tests | 5/5 pass |
+| Docker sandbox | network blocked, root filesystem read-only |
+| Real model | Ollama `nemotron-3.5-lightning:30b`, task completed in 3 steps, eval passed first round |
 
 ## Write your own task
 

@@ -6,6 +6,7 @@
 """
 import json
 import os
+import urllib.error
 import urllib.request
 
 
@@ -58,8 +59,15 @@ class OpenAICompatLLM:
             f"{self.base_url}/chat/completions", data=body,
             headers={"Content-Type": "application/json",
                      "Authorization": f"Bearer {self.api_key}"})
-        with urllib.request.urlopen(req, timeout=self.timeout) as r:
-            data = json.loads(r.read())
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                data = json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode(errors="replace")[:300]
+            hint = " (check LLM_MODEL - list models with: curl $LLM_BASE_URL/models)" if e.code == 404 else ""
+            raise RuntimeError(f"HTTP {e.code} from {self.base_url} model={self.model}: {detail}{hint}") from None
+        except urllib.error.URLError as e:
+            raise RuntimeError(f"cannot reach {self.base_url}: {e.reason}") from None
         text = data["choices"][0]["message"]["content"]
         usage = data.get("usage") or {
             "prompt_tokens": sum(approx_tokens(m["content"]) for m in messages),
