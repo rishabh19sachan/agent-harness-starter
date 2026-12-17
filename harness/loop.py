@@ -146,7 +146,7 @@ class Harness:
                 tool = act["action"]
                 if repaired:
                     self.guard.audit("output_repaired", raw=text[:300])
-                    print(f"  ↳ repaired malformed JSON from model (step {state['step']})")
+                    print(f"  -> repaired malformed JSON from model (step {state['step']})")
 
                 if tool == "finish":
                     feedback = self._verify(state)
@@ -192,5 +192,5 @@ class Harness:
         if state["eval_rounds"] >= self.budget.max_eval_rounds:
             state["status"] = "failed:evals"
             return None
-        print(f"  ↳ agent claimed done, eval FAILED: {failures}")
+        print(f"  -> agent claimed done, eval FAILED: {failures}")
         return "EVAL FAILED - you are not done:\n" + "\n".join(f"- {f}" for f in failures)
