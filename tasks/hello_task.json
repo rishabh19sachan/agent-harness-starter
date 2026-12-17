@@ -1,0 +1,7 @@
+{
+  "goal": "Create hello.py that prints exactly: hello harness",
+  "acceptance": [
+    {"type": "file_exists", "path": "hello.py"},
+    {"type": "command", "cmd": "python3 hello.py", "expect_stdout_contains": "hello harness"}
+  ]
+}
